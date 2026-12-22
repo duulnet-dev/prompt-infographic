@@ -21,6 +21,9 @@ main { outline: 0; padding-bottom: calc(var(--dock) + env(safe-area-inset-bottom
 .tabs a[aria-current] { background: #fff; color: #1a3fd0; } [data-theme=dark] .tabs a[aria-current] { background: var(--tint); color: #fff; }
 .tools { margin-left: auto; display: flex; align-items: center; gap: 4px; }
 .ib { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: inherit; border-radius: 10px; } .ib:hover { background: #ffffff1f; }
+.brand u { text-decoration: none; }
+.lang { display: flex; gap: 2px; padding: 3px; margin-right: 6px; border-radius: 11px; background: #0000003d; } .lang button { border: 0; background: none; color: inherit; min-width: 66px; min-height: 38px; padding: 0 12px; border-radius: 8px; font-size: 15px; font-weight: 700; } .lang button:hover { background: #ffffff1f; } .lang button[aria-pressed=true] { background: #fff; color: #1a3fd0; }
+[data-theme=dark] .lang { background: var(--card); } [data-theme=dark] .lang button[aria-pressed=true] { background: var(--tint); color: #fff; }
 .sync { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 1px solid #ffffff59; background: none; color: inherit; border-radius: 8px; font-size: 14px; white-space: nowrap; } .sync[hidden] { display: none; } .sync:hover { background: #ffffff1f; }
 .sync::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #ffd166; } .sync[data-s=ok]::before { background: #58e39a; } .sync[data-s=error]::before { background: #ff9a90; } .sync[data-s=busy]::before { animation: blink .8s infinite alternate; }
 @keyframes blink { to { opacity: .25; } }
@@ -112,5 +115,9 @@ input[type=text], input[type=search], textarea { width: 100%; border: 1px solid 
 }
 @media (min-width: 560px) and (max-width: 820px) { .mine { grid-template-columns: 1fr 1fr; } .looks { grid-template-columns: repeat(5, 1fr); } }
 @media (max-width: 820px) and (max-height: 520px) { .stage { position: static; } }
+@media (max-width: 560px) {
+  .brand u, #theme { display: none; } .lang { margin-right: 0; } .lang button { min-width: 0; min-height: 40px; padding: 0 9px; font-size: 14px; }
+  .sync[data-s=ok] { font-size: 0; gap: 0; border: 0; padding: 0 8px; } .top:has(.sync:not([hidden]):not([data-s=ok])) .brand span { display: none; }
+}
 @media (max-width: 360px) { .brand span { font-size: 15px; } .row { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

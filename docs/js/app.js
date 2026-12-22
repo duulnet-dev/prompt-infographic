@@ -1,19 +1,20 @@
 import { USES, USE, GROUPS, suited } from './uses.js';
-import { LOOKS, LOOK } from './looks.js';
+import { LOOKS, LOOK, LOOK_GROUPS } from './looks.js';
 import { sketch, thumb } from './sketch.js';
-import { build, isAuto, itemsOf, topicOf, DIRS, DENS, TARGETS } from './prompt.js';
+import { build, isAuto, itemsOf, topicOf, sample, DIRS, DENS, TARGETS } from './prompt.js';
+import { EN_USE, EN_LOOK } from './en.js';
 import * as Store from './store.js';
 import * as Sync from './sync.js';
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const PATH = { grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', pen: 'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4', mark: 'M6 3h12v18l-6-5-6 5z', find: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5', sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5', moon: 'M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10z', auto: 'M3 5h18v11H3zM8 20h8M12 16v4', gear: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', star: 'M12 3l2.800 5.800 6.200.900-4.500 4.400 1.100 6.300L12 17.400l-5.600 3 1.100-6.300L3 9.700l6.200-.900z', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6' };
 const ic = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATH[n]}"/></svg>`;
 
-const FRESH = { id: '', use: 'versus', look: 'hand', dir: 'wide', dens: 4, topic: '', items: '', data: '', color: '', to: 'nlm', name: '', fav: false };
+const FRESH = { id: '', use: 'versus', look: 'hand', dir: 'wide', dens: 4, topic: '', items: '', data: '', color: '', to: 'nlm', lang: '', name: '', fav: false };
 let d = { ...FRESH, ...(Store.clean({ ...FRESH, id: 'x', ...Store.local.get('pi-draft', {}) }) || {}), id: Store.local.get('pi-draft', {}).id || '' };
-const ui = { axis: 'use', group: '전체', q: '', mq: '', fav: false, panel: 'text', more: false, made: !!Store.local.get('pi-draft', null) };
+const ui = { axis: 'use', group: '전체', lgroup: '전체', q: '', mq: '', fav: false, panel: 'text', more: false, made: !!Store.local.get('pi-draft', null) };
 let view = '', ready = false;
 const saveDraft = () => Store.local.set('pi-draft', d);
 
@@ -30,14 +31,15 @@ async function copyPrompt(p) { toast(await copy(build(p)) ? `복사했습니다.
 const draw = new WeakMap();
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); const f = draw.get(e.target); if (f) e.target.innerHTML = f(); } }), { rootMargin: '500px 0px' });
 const lazy = (el, f) => { draw.set(el, f); io.observe(el); };
-const big = (p) => sketch({ lay: USE[p.use].lay, look: LOOK[p.look], title: topicOf(p), items: itemsOf(p), dens: +p.dens, dir: p.dir, brand: p.color, label: `${topicOf(p)} 배치 미리보기` });
+const big = (p) => sketch({ lay: USE[p.use].lay, look: LOOK[p.look], title: topicOf(p), items: itemsOf(p), dens: +p.dens, dir: p.dir, brand: p.color, lang: p.lang, label: `${topicOf(p)} 배치 미리보기` });
 
 /* ---- 고르기 ---- */
 const words = (q) => q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-const hay = (u) => [u.name, u.hint, u.topic, u.g, LOOK[u.look].name, u.items.join(' '), u.ko].join(' ').toLowerCase();
+const pic = (u, l) => thumb(sample(u, d.lang), l, d.lang);
+const hay = (u) => [u.art ? LOOK[u.look].en : `${EN_USE[u.id].name} ${EN_USE[u.id].topic}`, u.name, u.hint, u.topic, u.g, LOOK[u.look].name, u.items.join(' '), u.ko].join(' ').toLowerCase();
 function pickList() {
   const w = words(ui.q), hit = (t) => w.every((x) => t.includes(x));
-  if (ui.axis === 'look') { const l = LOOKS.filter((x) => hit((x.name + ' ' + x.ko).toLowerCase())); return l.length ? [['', l.map((x) => ({ k: x.id, use: demo(x), look: x.id, name: x.name, sub: x.ko.split('. ')[0] }))]] : []; }
+  if (ui.axis === 'look') { return Object.entries(LOOK_GROUPS).filter(([g]) => ui.lgroup === '전체' || g === ui.lgroup).map(([g, ids]) => [g, ids.map((i) => LOOK[i]).filter((x) => hit(`${g} ${x.name} ${x.ko} ${x.en} ${EN_LOOK[x.id].name}`.toLowerCase())).map((x) => ({ k: x.id, use: demo(x), look: x.id, name: x.name, sub: x.ko.split('. ')[0] }))]).filter((x) => x[1].length); }
   return GROUPS.filter((g) => ui.group === '전체' || g === ui.group).map((g) => [g, USES.filter((u) => u.g === g && hit(hay(u))).map((u) => ({ k: u.id, use: u, look: u.look, name: u.name, sub: u.hint }))]).filter((x) => x[1].length);
 }
 const demo = (l) => USE['art-' + l.id] || USES.find((u) => u.look === l.id);
@@ -46,26 +48,26 @@ function pickHTML() {
   <div class="wrap pick"><div class="side"></div><div id="res" aria-live="polite"></div></div>`;
 }
 function pickSide() {
-  $('.side').innerHTML = `<div class="seg" role="group" aria-label="고르는 방법">${[['use', '용도로'], ['look', '화풍으로']].map(([k, t]) => `<button type="button" data-axis="${k}" aria-pressed="${ui.axis === k}">${t}</button>`).join('')}</div>` + (ui.axis === 'use' ? `<div class="groups" role="group" aria-label="용도 묶음">${['전체', ...GROUPS].map((g) => `<button type="button" data-group="${g}" aria-pressed="${ui.group === g}">${g}<span>${g === '전체' ? USES.length : USES.filter((u) => u.g === g).length}</span></button>`).join('')}</div>` : '');
+  $('.side').innerHTML = `<div class="seg" role="group" aria-label="고르는 방법">${[['use', '용도로'], ['look', '화풍으로']].map(([k, t]) => `<button type="button" data-axis="${k}" aria-pressed="${ui.axis === k}">${t}</button>`).join('')}</div>` + `<div class="groups" role="group" aria-label="${ui.axis === 'use' ? '용도' : '화풍'} 묶음">${(ui.axis === 'use' ? [['전체', USES.length], ...GROUPS.map((g) => [g, USES.filter((u) => u.g === g).length])] : [['전체', LOOKS.length], ...Object.entries(LOOK_GROUPS).map(([g, x]) => [g, x.length])]).map(([g, n]) => `<button type="button" data-group="${g}" aria-pressed="${(ui.axis === 'use' ? ui.group : ui.lgroup) === g}">${g}<span>${n}</span></button>`).join('')}</div>`;
 }
 function pickRes() {
   const r = $('#res'), l = pickList();
   if (!l.length) { r.innerHTML = `<div class="none"><h2>찾는 것이 없습니다</h2><p>다른 낱말로 찾거나 전체에서 골라 보세요.</p><button type="button" class="btn" data-act="clear">전체 보기</button></div>`; return; }
   r.innerHTML = l.map(([g, xs]) => `<section class="sec">${g ? `<h2>${g}</h2>` : ''}<div class="grid">${xs.map((x) => `<button type="button" class="item" data-use="${ui.axis === 'use' ? x.k : ''}" data-look="${x.look}"><span class="pic"></span><b>${esc(x.name)}</b><i>${esc(x.sub)}</i></button>`).join('')}</div></section>`).join('');
-  const flat = l.flatMap((x) => x[1]); $$('.pic', r).forEach((el, i) => lazy(el, () => thumb(flat[i].use, LOOK[flat[i].look])));
+  const flat = l.flatMap((x) => x[1]); $$('.pic', r).forEach((el, i) => lazy(el, () => pic(flat[i].use, LOOK[flat[i].look])));
 }
 
 /* ---- 만들기 ---- */
 const opts = (k, xs, cls = '') => `<div class="row ${cls}">${xs.map(([v, t, s]) => `<button type="button" class="opt" data-set="${k}" data-v="${v}" aria-pressed="${String(d[k]) === String(v)}">${t}${s ? `<small>${s}</small>` : ''}</button>`).join('')}</div>`;
 function makeHTML() {
-  const u = USE[d.use];
+  const u = USE[d.use], q = sample(u, d.lang);
   return `<div class="wrap"><div class="make" data-p="${ui.panel}">
   <div class="left" data-p="${ui.panel}">
     <div class="steps" role="group" aria-label="만들기 단계">${[['text', '내용'], ['look', '화풍'], ['shape', '모양'], ['to', '보낼 곳']].map(([k, t]) => `<button type="button" data-panel="${k}" aria-pressed="${ui.panel === k}">${t}</button>`).join('')}</div>
     <div class="now"><div><h1>${esc(u.name)}</h1><p>${esc(u.hint)}</p></div><a class="btn" href="#/pick">용도 바꾸기</a></div>
-    <div class="fs text"><label for="f-topic">주제 <span>비워 두면 AI가 알아서 정합니다</span></label><input type="text" id="f-topic" data-f="topic" maxlength="300" value="${esc(d.topic)}" placeholder="예: ${esc(u.topic)}"></div>
-    <div class="fs text"><label for="f-items">칸 이름 <span>쉼표로 나누기, 최대 6개</span></label><input type="text" id="f-items" data-f="items" maxlength="300" value="${esc(d.items)}" placeholder="예: ${esc(u.items.join(', '))}"></div>
-    <div class="fs text"><label for="f-data">담을 내용 <span>있을 때만</span></label><textarea id="f-data" data-f="data" maxlength="20000" placeholder="숫자나 메모를 붙여 넣으면 그 내용만 씁니다">${esc(d.data)}</textarea></div>
+    <div class="fs text"><label for="f-topic">주제 <span>비워 두면 AI가 알아서 정합니다</span></label><input type="text" id="f-topic" data-f="topic" maxlength="300" value="${esc(d.topic)}" placeholder="${d.lang ? 'e.g. ' : '예: '}${esc(q.topic)}">${d.lang ? '<p class="hint">그림 속 글자가 영어로 나옵니다. 한국어로 적어도 AI가 영어로 옮깁니다.</p>' : ''}</div>
+    <div class="fs text"><label for="f-items">칸 이름 <span>쉼표로 나누기, 최대 6개</span></label><input type="text" id="f-items" data-f="items" maxlength="300" value="${esc(d.items)}" placeholder="${d.lang ? 'e.g. ' : '예: '}${esc(q.items.join(', '))}"></div>
+    <div class="fs text"><label for="f-data">담을 내용 <span>있을 때만</span></label><textarea id="f-data" data-f="data" maxlength="20000" placeholder="${d.lang ? 'Paste notes or numbers and only those will be used' : '숫자나 메모를 붙여 넣으면 그 내용만 씁니다'}">${esc(d.data)}</textarea></div>
     <fieldset class="fs lk"><legend>화풍</legend><div class="looks"></div><button type="button" class="linkb" data-act="more"></button></fieldset>
     <fieldset class="fs shape"><legend>방향</legend>${opts('dir', Object.entries(DIRS).map(([k, x]) => [k, x[0], x[1]]))}</fieldset>
     <fieldset class="fs shape"><legend>정보량</legend>${opts('dens', Object.entries(DENS).map(([k, x]) => [k, x[0], x[1].split('.')[0]]), 'r3')}</fieldset>
@@ -81,12 +83,12 @@ function makeLooks() {
   const u = USE[d.use], s = suited(u), rest = LOOKS.map((l) => l.id).filter((x) => !s.includes(x)); let ids = [...s, ...rest];
   if (!ui.more) { ids = ids.slice(0, 9); if (!ids.includes(d.look)) ids[8] = d.look; }
   $('.looks').innerHTML = ids.map((id) => `<button type="button" class="look" data-lk="${id}" aria-pressed="${d.look === id}"><span class="pic"></span>${s.slice(0, 3).includes(id) ? '<em>어울림</em>' : ''}<span>${esc(LOOK[id].name)}</span></button>`).join('');
-  $$('.looks .pic').forEach((el, i) => lazy(el, () => thumb(u, LOOK[ids[i]])));
+  $$('.looks .pic').forEach((el, i) => lazy(el, () => pic(u, LOOK[ids[i]])));
   $('[data-act=more]').textContent = ui.more ? '간단히 보기' : `화풍 ${LOOKS.length}가지 모두 보기`;
 }
 function makeOut() {
   const s = $('.sheet'); if (!s) return; s.dataset.d = d.dir; s.innerHTML = big(d);
-  $('.stage p').textContent = isAuto(d) && d.to !== 'mj' ? (d.to === 'nlm' ? '제목은 보기입니다. 주제는 올려 둔 자료에서 AI가 고릅니다.' : '제목은 보기입니다. 주제는 AI가 알아서 정합니다.') : '배치와 색을 보는 견본입니다. 실제 그림은 보낸 곳의 AI가 그립니다.'; $('.out pre').textContent = build(d); const t = TARGETS[d.to], go = $('.go'); go.href = t.url; go.innerHTML = `${esc(t.name)} 열기`; $('.out footer').textContent = t.tip;
+  $('.stage p').textContent = isAuto(d) && d.to !== 'mj' ? (d.to === 'nlm' ? '제목은 보기입니다. 주제는 올려 둔 자료에서 AI가 고릅니다.' : '제목은 보기입니다. 주제는 AI가 알아서 정합니다.') : '배치와 색을 보는 견본입니다. 실제 그림은 보낸 곳의 AI가 그립니다.'; $('.out pre').textContent = build(d); const t = TARGETS[d.to], go = $('.go'); go.href = t.url; go.innerHTML = `${esc(t.name)} 열기`; $('.out footer').textContent = (d.lang && t.tipEn) || t.tip; $('.out pre').lang = d.lang || 'ko';
   $$('[data-act=save]').forEach((b) => { b.textContent = d.id && Store.get(d.id) ? '고친 것 저장' : '저장'; });
 }
 function change(o) { d = { ...d, ...o }; saveDraft(); makeOut(); }
@@ -97,7 +99,7 @@ function mineHTML() { return `<div class="wrap page"><h1>내 프롬프트</h1><d
 function mineRes() {
   const all = Store.list(), w = words(ui.mq), l = all.filter((x) => (!ui.fav || x.fav) && w.every((q) => [title(x), x.items, x.data, USE[x.use].name, LOOK[x.look].name].join(' ').toLowerCase().includes(q))), r = $('#res');
   if (!l.length) { r.innerHTML = all.length ? `<div class="none"><h2>${ui.fav && !w.length ? '즐겨찾기가 비어 있습니다' : '찾는 것이 없습니다'}</h2><p>${ui.fav && !w.length ? '자주 쓰는 프롬프트의 별을 누르면 여기에 모입니다.' : '다른 낱말로 찾아보세요.'}</p></div>` : `<div class="none"><h2>아직 저장한 프롬프트가 없습니다</h2><p>만들기에서 저장을 누르면 여기에 모입니다.</p><a class="btn main" href="#/pick">용도 고르러 가기</a></div>`; return; }
-  r.innerHTML = `<div class="mine">${l.map((x) => `<article class="saved" data-id="${esc(x.id)}"><a href="#/make/${encodeURIComponent(x.id)}" aria-label="${esc(title(x))} 열기"></a><div><h2>${esc(title(x))}</h2><p>${esc([...new Set([USE[x.use].name, LOOK[x.look].name])].join(", "))}, ${TARGETS[x.to].name}</p></div><footer><button type="button" class="btn" data-act="mcopy">${ic('copy')}복사</button><button type="button" class="ib" data-act="star" aria-pressed="${x.fav}" aria-label="즐겨찾기" title="즐겨찾기">${ic('star')}</button><button type="button" class="ib" data-act="del" aria-label="지우기" title="지우기">${ic('trash')}</button></footer></article>`).join('')}</div>`;
+  r.innerHTML = `<div class="mine">${l.map((x) => `<article class="saved" data-id="${esc(x.id)}"><a href="#/make/${encodeURIComponent(x.id)}" aria-label="${esc(title(x))} 열기"></a><div><h2>${esc(title(x))}</h2><p>${esc([...new Set([USE[x.use].name, LOOK[x.look].name])].join(", "))}, ${TARGETS[x.to].name}${x.lang ? ', 영어' : ''}</p></div><footer><button type="button" class="btn" data-act="mcopy">${ic('copy')}복사</button><button type="button" class="ib" data-act="star" aria-pressed="${x.fav}" aria-label="즐겨찾기" title="즐겨찾기">${ic('star')}</button><button type="button" class="ib" data-act="del" aria-label="지우기" title="지우기">${ic('trash')}</button></footer></article>`).join('')}</div>`;
   $$('.saved > a', r).forEach((el, i) => lazy(el, () => big(l[i])));
 }
 
@@ -124,7 +126,7 @@ const drive = () => { const e = $('#drive'); if (e) e.innerHTML = '<h2>기기끼
 const NAV = [['pick', '고르기', 'grid'], ['make', '만들기', 'pen'], ['mine', '내 프롬프트', 'mark']];
 function frame() {
   const h = (i) => NAV.map(([k, t, n]) => `<a href="#/${k}"${view === k ? ' aria-current="page"' : ''}>${i ? ic(n) : ''}${t}</a>`).join('');
-  $('.tabs').innerHTML = h(0); $('.dock').innerHTML = h(1); document.body.classList.toggle('making', view === 'make');
+  $('.tabs').innerHTML = h(0); $('.dock').innerHTML = h(1); document.body.classList.toggle('making', view === 'make'); $$('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === d.lang));
   const m = Theme.get(), n = { system: '시스템', light: '라이트', dark: '다크' }[m], b = $('#theme'); b.innerHTML = ic({ system: 'auto', light: 'sun', dark: 'moon' }[m]); b.title = `화면 밝기: ${n}`; b.setAttribute('aria-label', b.title); $('#gear').innerHTML = ic('gear');
   document.title = ({ make: '만들기 · ', mine: '내 프롬프트 · ', set: '설정 · ' }[view] || '') + '프롬프트 인포그래픽';
 }
@@ -146,7 +148,7 @@ addEventListener('hashchange', () => show());
 
 /* ---- 동작 ---- */
 const act = {
-  clear() { ui.q = ''; ui.group = '전체'; $('#q').value = ''; pickSide(); pickRes(); },
+  clear() { ui.q = ''; ui.group = ui.lgroup = '전체'; $('#q').value = ''; pickSide(); pickRes(); },
   copy: () => copyPrompt(d),
   async save() { const had = d.id && Store.get(d.id), x = await Store.put({ ...d, id: had ? d.id : '' }); d = { ...d, id: x.id }; saveDraft(); makeOut(); toast(had ? '고친 것을 저장했습니다.' : '내 프롬프트에 저장했습니다.', '보기', () => { location.hash = '#/mine'; }); },
   more() { ui.more = !ui.more; makeLooks(); },
@@ -168,10 +170,11 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; const s = b.dataset;
   if (b.id === 'theme') { const o = ['system', 'light', 'dark'], n = o[(o.indexOf(Theme.get()) + 1) % 3]; Theme.set(n); frame(); if (view === 'set') show(1); toast(`화면 밝기: ${{ system: '시스템', light: '라이트', dark: '다크' }[n]}`); return; }
   if (b.classList.contains('sync')) { act.sync(); return; }
+  if (s.lang !== undefined) { if (s.lang === d.lang) return; d = { ...d, lang: s.lang }; saveDraft(); const y = scrollY; show(1); scrollTo(0, y); toast(d.lang ? '영어 버전으로 바꿨습니다. 그림 속 글자가 영어로 나옵니다.' : '한글 버전으로 바꿨습니다.'); return; }
   if (s.themeSet) { Theme.set(s.themeSet); press(b, '[data-theme-set]'); frame(); return; }
   if (s.axis) { ui.axis = s.axis; pickSide(); pickRes(); return; }
-  if (s.group) { ui.group = s.group; const g = $('.groups'), x = g.scrollLeft; press(b, '[data-group]'); g.scrollLeft = x; pickRes(); const top = $('.pick').offsetTop - 60; if (scrollY > top) scrollTo(0, top); return; }
-  if (s.use !== undefined) { const u = s.use || (demo(LOOK[s.look])).id; d = { ...FRESH, use: u, look: s.look, dir: d.dir, to: d.to }; if (USE[u].items.length > 4 && ['cards', 'time', 'bars', 'cycle', 'route', 'step', 'line'].includes(USE[u].lay)) d.dens = 6; saveDraft(); ui.panel = 'text'; location.hash = '#/make'; return; }
+  if (s.group) { ui[ui.axis === 'use' ? 'group' : 'lgroup'] = s.group; const g = $('.groups'), x = g.scrollLeft; press(b, '[data-group]'); g.scrollLeft = x; pickRes(); const top = $('.pick').offsetTop - 60; if (scrollY > top) scrollTo(0, top); return; }
+  if (s.use !== undefined) { const u = s.use || (demo(LOOK[s.look])).id; d = { ...FRESH, use: u, look: s.look, dir: d.dir, to: d.to, lang: d.lang }; if (USE[u].items.length > 4 && ['cards', 'time', 'bars', 'cycle', 'route', 'step', 'line'].includes(USE[u].lay)) d.dens = 6; saveDraft(); ui.panel = 'text'; location.hash = '#/make'; return; }
   if (s.panel) { ui.panel = s.panel; press(b, '[data-panel]'); $('.make').dataset.p = $('.left').dataset.p = s.panel; scrollTo(0, 0); return; }
   if (s.set) { change({ [s.set]: s.set === 'dens' ? +s.v : s.v }); press(b, `[data-set=${s.set}]`); return; }
   if (s.lk) { change({ look: s.lk }); press(b, '[data-lk]'); colorState(); return; }
@@ -181,7 +184,7 @@ document.addEventListener('click', (e) => {
 let ot = 0;
 document.addEventListener('input', (e) => {
   const t = e.target;
-  if (t.id === 'q') { ui.q = t.value; if (ui.group !== '전체' && ui.q) { ui.group = '전체'; pickSide(); } clearTimeout(ot); ot = setTimeout(pickRes, 90); }
+  if (t.id === 'q') { ui.q = t.value; if ((ui.group !== '전체' || ui.lgroup !== '전체') && ui.q) { ui.group = ui.lgroup = '전체'; pickSide(); } clearTimeout(ot); ot = setTimeout(pickRes, 90); }
   if (t.id === 'mq') { ui.mq = t.value; mineRes(); }
   if (t.dataset.f) { d = { ...d, [t.dataset.f]: t.value }; saveDraft(); clearTimeout(ot); ot = setTimeout(() => { if (view === 'make') { makeOut(); if (t.dataset.f === 'color') colorState(); } }, 60); }
 });

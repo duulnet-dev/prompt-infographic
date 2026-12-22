@@ -1,6 +1,6 @@
 /* 두 기기의 목록을 합친다. 순수 함수라 test/merge.test.js 로 시험한다.
    base = 지난번 동기화가 끝났을 때의 모습 */
-export const FIELDS = ['name', 'use', 'look', 'dir', 'dens', 'topic', 'items', 'data', 'color', 'to'];
+export const FIELDS = ['name', 'use', 'look', 'dir', 'dens', 'topic', 'items', 'data', 'color', 'to', 'lang'];
 const ALL = [...FIELDS, 'fav', 'deletedAt'];
 const v = (o, f) => (o[f] === undefined || o[f] === '' || o[f] === false ? null : o[f]);
 export const same = (a, b, fs = ALL) => fs.every((f) => v(a, f) === v(b, f));

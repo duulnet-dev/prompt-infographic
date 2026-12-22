@@ -13,7 +13,7 @@ const tell = (why) => subs.forEach((f) => f(why));
 export function clean(x) {
   if (!x || typeof x.id !== 'string' || !USE[x.use] || !LOOK[x.look]) return null;
   const s = (k, n) => (typeof x[k] === 'string' ? x[k].slice(0, n) : ''), t = (k) => (Number.isFinite(x[k]) ? x[k] : 0);
-  return { id: x.id.slice(0, 80), use: x.use, look: x.look, dir: DIRS[x.dir] ? x.dir : 'wide', dens: DENS[x.dens] ? +x.dens : 4, to: TARGETS[x.to] ? x.to : 'nlm', name: s('name', 200), topic: s('topic', 300), items: s('items', 300), data: s('data', 20000), color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : '', fav: !!x.fav, createdAt: t('createdAt'), updatedAt: t('updatedAt'), deletedAt: t('deletedAt') };
+  return { id: x.id.slice(0, 80), use: x.use, look: x.look, dir: DIRS[x.dir] ? x.dir : 'wide', dens: DENS[x.dens] ? +x.dens : 4, to: TARGETS[x.to] ? x.to : 'nlm', name: s('name', 200), topic: s('topic', 300), items: s('items', 300), data: s('data', 20000), lang: x.lang === 'en' ? 'en' : '', color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : '', fav: !!x.fav, createdAt: t('createdAt'), updatedAt: t('updatedAt'), deletedAt: t('deletedAt') };
 }
 export async function open() {
   const r = indexedDB.open('prompt-infographic', 1);

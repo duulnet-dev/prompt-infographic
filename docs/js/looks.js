@@ -1,8 +1,9 @@
 /* 화풍 자료. 이름, 색, 글꼴, 그리는 법, AI에게 전할 설명.
    s: 그리는 법 { k: 모양(plain rough blob torn pixel), bw: 테두리, r: 모서리, sh: 그림자(soft hard glow iso clay), ov: 칠 위 무늬, bgx: 바탕 무늬, deco: 꾸밈, tilt: 기울임 }
    demo: 창의력 묶음에서 보여 줄 배치, 주제, 항목 */
+import { MORE } from './looks-more.js';
 const KR = "'IBM Plex Sans KR'";
-export const LOOKS = [
+const FIRST = [
   { id: 'pop', name: '팝아트', art: 1, f: "'Black Han Sans'", bg: '#ffe14a', ink: '#17120f', c: ['#e8203a', '#1fa6e0', '#ff8fc0'], on: ['#ffffff', '#17120f', '#17120f'], card: '#ffffff', ci: '#17120f', s: { bw: 7, r: 0, sh: 'hard', ov: 'dots', bgx: 'rays', deco: 'burst' },
     ko: '인쇄 망점이 보이는 팝아트. 노랑 바탕에 빨강, 하늘색, 분홍을 평평하게 칠하고 굵은 검은 윤곽선을 두른다. 제목은 터지는 말풍선 안에 넣는다.', en: 'pop art print, visible halftone dots, flat yellow, red, sky blue and pink, heavy black outlines, title inside a burst shape', demo: ['panels', '커피 한 잔의 힘', '졸린 아침,첫 모금,번쩍,출근 완료'] },
   { id: 'news', name: '옛날신문', art: 1, f: "'Nanum Myeongjo'", bg: '#ebe4d2', ink: '#211d18', c: ['#211d18', '#c9bfa8', '#8f2f24'], on: ['#f3eee0', '#211d18', '#f6eee0'], card: '#ebe4d2', ci: '#211d18', s: { bw: 2, r: 0, bgx: 'fiber', deco: 'rules' },
@@ -78,4 +79,17 @@ export const LOOKS = [
   { id: 'dark', name: '어두운 상황판', f: KR, bg: '#0f1522', ink: '#eaf0fb', c: ['#4f8cff', '#24324d', '#37d6a3'], on: ['#04122c', '#eaf0fb', '#02251a'], card: '#182135', ci: '#eaf0fb', s: { bw: 1.5, bc: '#2a3854', r: 12 },
     ko: '어두운 상황판 화면. 짙은 남색 바탕에 파랑과 초록으로 값을 밝히고 중요한 숫자를 크게 둔다. 선과 눈금은 옅게 깐다.', en: 'dark monitoring dashboard, deep navy ground, blue and green values, oversized key numbers, faint gridlines' }
 ];
+/* 화풍으로 고를 때의 묶음 */
+export const LOOK_GROUPS = {
+  '그림과 회화': ['water', 'oil', 'pastel', 'crayon', 'pencil', 'marker', 'ballpen', 'hand', 'oneline', 'flat', 'story', 'pointil', 'cubism', 'surreal', 'botanic'],
+  '만화와 캐릭터': ['comic', 'manga', 'webtoon', 'anime', 'cute', 'sticker', 'pixel', 'pop'],
+  '포스터와 인쇄': ['poster', 'bauhaus', 'deco', 'nouveau', 'retro', 'cinema', 'noir', 'riso', 'wood', 'engrave', 'mag', 'news', 'mini', 'brutal'],
+  '공예와 재료': ['paper', 'collage', 'origami', 'postit', 'stamp', 'receipt', 'chalk', 'graf', 'stitch', 'knit', 'denim', 'felt', 'mosaic', 'stained'],
+  '우리 전통': ['ink', 'minhwa', 'china', 'najeon', 'bojagi', 'dancheong'],
+  '입체와 사진': ['iso', 'clay', 'toy', 'diorama', 'lowpoly', 'photo'],
+  '화면과 미래': ['neon', 'synth', 'cyber', 'holo', 'glass', 'space', 'term', 'blue'],
+  '지도와 보고서': ['oldmap', 'clean', 'dark']
+};
+const last = (l) => !l.art;
+export const LOOKS = [...FIRST.filter((l) => !last(l)), ...MORE, ...FIRST.filter(last)];
 export const LOOK = Object.fromEntries(LOOKS.map((l) => [l.id, l]));
