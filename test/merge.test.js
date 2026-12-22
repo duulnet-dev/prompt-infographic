@@ -1,0 +1,13 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { merge, differs } from '../docs/js/merge.js';
+const I = (o) => ({ id: 'a', use: 'versus', look: 'hand', dir: 'wide', dens: 4, topic: 't', items: '', data: '', color: '', to: 'nlm', name: '', fav: false, createdAt: 1, updatedAt: 10, deletedAt: 0, ...o });
+const go = (l, r, b) => merge(l, r, b, 1000);
+test('한쪽에만 있는 것은 모두 남는다', () => assert.equal(go([I()], [I({ id: 'b' })], []).items.length, 2));
+test('기준에 있던 것이 드라이브에서 사라져도 지우지 않는다', () => assert.equal(go([I()], [], [I()]).items.length, 1));
+test('다른 칸을 고치면 둘 다 살린다', () => { const m = go([I({ topic: 'L', updatedAt: 20 })], [I({ look: 'ink', updatedAt: 30 })], [I()]); assert.equal(m.items.length, 1); assert.equal(m.items[0].topic, 'L'); assert.equal(m.items[0].look, 'ink'); assert.ok(m.items[0].updatedAt > 30); });
+test('같은 칸을 다르게 고치면 두 판을 남기고, 두 기기가 같은 사본을 만든다', () => { const l = I({ topic: 'L', updatedAt: 20 }), r = I({ topic: 'R', updatedAt: 30 }), a = go([l], [r], [I()]), b = go([r], [l], [I()]); assert.equal(a.items.length, 2); assert.equal(a.items[0].topic, 'R'); assert.equal(a.items[1].topic, 'L'); assert.deepEqual(a.items.map((x) => x.id), b.items.map((x) => x.id)); });
+test('옛 모습으로 덮인 드라이브보다 이 기기의 최신 것을 지킨다', () => { const now = I({ topic: 'new', updatedAt: 50 }); assert.equal(go([now], [I()], [now]).items[0].topic, 'new'); });
+test('지운 것은 지운 대로, 다른 기기가 고쳤으면 살린다', () => { const d = I({ deletedAt: 40, updatedAt: 40 }); assert.ok(go([d], [I()], [I()]).items[0].deletedAt); assert.ok(go([I()], [d], [I()]).items[0].deletedAt); assert.equal(go([d], [I({ topic: 'x', updatedAt: 35 })], [I()]).items[0].topic, 'x'); });
+test('즐겨찾기만 다르면 사본을 만들지 않는다', () => assert.equal(go([I({ fav: true, updatedAt: 20 })], [I({ topic: 'x', updatedAt: 30 })], [I()]).items.length, 1));
+test('합친 결과를 다시 합쳐도 그대로다', () => { const a = go([I({ topic: 'L', updatedAt: 20 })], [I({ topic: 'R', updatedAt: 30 })], [I()]).items; const m = go(a, a, a); assert.ok(!differs(m.items, a)); assert.equal(m.copies, 0); });
+test('오래된 삭제 기록은 치운다', () => assert.equal(merge([I({ deletedAt: 1, updatedAt: 1 })], [], [], 100 * 864e5).items.length, 0));

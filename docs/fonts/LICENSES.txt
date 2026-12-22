@@ -1,0 +1,16 @@
+이 폴더의 글꼴은 모두 SIL Open Font License 1.1 (https://openfontlicense.org) 로 배포됩니다.
+All fonts here are distributed under the SIL Open Font License 1.1.
+
+bagel-fat-one: Copyright 2022 The Bagel Fat Project Authors (https://github.com/JAMO-TYPEFACE/BagelFat)
+black-han-sans: Copyright 2015 The Black Han Sans Project Authors (https://github.com/zesstype/Black-Han-Sans)
+do-hyeon: Copyright 2018 The Do Hyeon Project Authors
+east-sea-dokdo: Copyright (c) YoonDesign Inc. All Rights Reserved.
+gaegu: Copyright 2018 The Gaegu Project Authors Gaegu-Regular.ttf: Copyright 2018 The Gaegu Project Authors Gaegu-Bold.ttf: Copyright 2018 The Gaegu Project Authors
+gasoek-one: Copyright 2022 The Gasoek Project Authors (https://github.com/JAMO-TYPEFACE/Gasoek)
+gowun-batang: Copyright 2021 The Gowun Batang Project Authors (https://github.com/yangheeryu/Gowun-Batang) GowunBatang-Bold.ttf: Copyright 2021 The Gowun Batang Project Authors (https://github.com/yangheeryu/Gowun-Batang)
+hi-melody: Copyright (c) YoonDesign Inc. All Rights Reserved.
+ibm-plex-sans-kr: Copyright 2018 IBM Corp. All rights reserved. IBMPlexSansKR-ExtraLight.ttf: Copyright 2018 IBM Corp. All rights reserved. IBMPlexSansKR-Light.ttf: Copyright 2018 IBM Corp. All rights reserved. IBMPlexSansKR-Regular.ttf: Copyright 2018 IBM Corp. All rights reserved. IBMPlexSansKR-Medium.ttf: Copyright 2018 IBM Corp. All rights reserved. IBMPlexSansKR-SemiBold.ttf: Copyright 2018 IBM Corp. All rights reserved. IBMPlexSansKR-Bold.ttf: Copyright 2018 IBM Corp. All rights reserved.
+jua: Copyright 2018 The BM JUA Project Authors
+nanum-myeongjo: Copyright © 2010 NHN Corporation. All rights reserved. Font designed by FONTRIX. NanumMyeongjo-Bold.ttf: Copyright © 2010 NHN Corporation. All rights reserved. Font designed by FONTRIX. NanumMyeongjo-ExtraBold.ttf: Copyright © 2010 NHN Corporation. All rights reserved. Font designed by FONTRIX.
+nanum-pen-script: Copyright © 2010 NHN Corporation. All rights reserved. Font designed by Sandoll Communications Inc.
+song-myung: Copyright 2018 The Song Myung Project Authors
