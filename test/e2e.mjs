@@ -53,13 +53,13 @@ await Promise.all([A.click('.out [data-act=save]'), B.click('.out [data-act=save
 const na = await names(A), nb = await names(B); assert.deepEqual(na, nb); assert.ok(na.some((x) => x.includes('에이가 고침')) && na.some((x) => x.includes('비가 고침')), String(na)); ok('동시에 고치면 두 판을 남김');
 await A.click('.saved:has-text("비 하나") [data-act=del]'); await A.waitForSelector('.toast.on button'); await nap(B, 3000); await A.click('.toast button'); await nap(B, 17500); assert.ok((await names(B)).includes('비 하나')); ok('지우기 되돌리기');
 await A.click('.saved:has-text("비 하나") [data-act=del]'); await nap(B, 17500); assert.ok(!(await names(B)).includes('비 하나')); ok('지운 것도 맞춰짐');
-broken = true; await add(A, 5, '오류 중 저장'); await nap(A, 2500); assert.equal(await A.textContent('.sync'), '동기화 오류');
-broken = false; await nap(A, 16500); assert.equal(await A.textContent('.sync'), '동기화됨'); await nap(B, 16000); assert.ok((await names(B)).includes('오류 중 저장')); ok('드라이브 오류 뒤 스스로 다시 올림');
-await A.reload(); await A.waitForSelector('.sync:visible'); assert.equal(await A.textContent('.sync'), '다시 연결 필요'); await nap(A, 500); await A.click('.brand'); await A.waitForFunction(() => document.querySelector('.sync').textContent === '동기화됨'); ok('로그인이 끝나도 누르면 이어짐');
+broken = true; await add(A, 5, '오류 중 저장'); await nap(A, 2500); assert.equal(await A.textContent('.sync'), '동기화 오류 | Sync error');
+broken = false; await nap(A, 16500); assert.equal(await A.textContent('.sync'), '동기화됨 | Synced'); await nap(B, 16000); assert.ok((await names(B)).includes('오류 중 저장')); ok('드라이브 오류 뒤 스스로 다시 올림');
+await A.reload(); await A.waitForSelector('.sync:visible'); assert.equal(await A.textContent('.sync'), '다시 연결 필요 | Reconnect'); await nap(A, 500); await A.click('.brand'); await A.waitForFunction(() => document.querySelector('.sync').textContent === '동기화됨 | Synced'); ok('로그인이 끝나도 누르면 이어짐');
 await go(A, '#/set'); await nap(A, 200); const [dl] = await Promise.all([A.waitForEvent('download'), A.click('[data-act=export]')]);
 const C = await device('C'); await go(C, '#/set'); await nap(C, 200); await C.setInputFiles('#imp', await dl.path()); await nap(C, 400); assert.deepEqual(await names(C), await names(A)); ok('백업과 불러오기');
 await go(C, '#/pick'); await C.fill('#q', '칠판'); await nap(C, 300); assert.ok((await C.$$('.item')).length > 2); await C.fill('#q', '없는낱말'); await nap(C, 300); assert.ok(await C.isVisible('text=찾는 것이 없습니다'));
-await C.click('[data-act=clear]'); await C.click('[data-axis=look]'); await nap(C, 200); const looks = (await C.$$('.item')).length; await C.click(`.item >> nth=${looks - 1}`); await nap(C, 200); assert.equal(await C.textContent('.look[aria-pressed=true] span:last-child'), '어두운 상황판'); ok('찾기와 화풍으로 고르기');
+await C.click('[data-act=clear]'); await C.click('[data-axis=look]'); await nap(C, 200); const looks = (await C.$$('.item')).length; await C.click(`.item >> nth=${looks - 1}`); await nap(C, 200); assert.equal(await C.textContent('.look[aria-pressed=true] > span:last-child'), '어두운 상황판 | Dark dashboard'); ok('찾기와 화풍으로 고르기');
 await C.fill('[data-f=color]', '#0b7a75'); await nap(C, 200); assert.ok((await C.textContent('pre')).includes('#0b7a75')); await C.click('[data-act=nocolor]'); assert.ok(!(await C.textContent('pre')).includes('#0b7a75')); ok('내 색');
 await C.click('#theme'); await C.click('#theme'); await C.reload(); assert.equal(await C.evaluate(() => document.documentElement.dataset.theme), 'dark'); ok('다크 모드 기억');
 await nap(C, 2500); await C.context().setOffline(true); await C.reload(); await C.waitForSelector('.look'); ok('인터넷 없이 열림');

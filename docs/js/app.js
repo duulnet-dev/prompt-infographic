@@ -7,7 +7,7 @@ import { USE_NAME, LOOK_SUB, UI } from './en-names.js';
 import * as Store from './store.js';
 import * as Sync from './sync.js';
 
-export const VERSION = '1.3.0';
+export const VERSION = '1.4.0';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const PATH = { grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', pen: 'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4', mark: 'M6 3h12v18l-6-5-6 5z', find: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5', sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5', moon: 'M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10z', auto: 'M3 5h18v11H3zM8 20h8M12 16v4', gear: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', star: 'M12 3l2.800 5.800 6.200.900-4.500 4.400 1.100 6.300L12 17.400l-5.600 3 1.100-6.300L3 9.700l6.200-.900z', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6' };
@@ -19,10 +19,10 @@ const ui = { axis: 'use', group: '전체', lgroup: '전체', q: '', mq: '', fav:
 let view = '', ready = false;
 const saveDraft = () => Store.local.set('pi-draft', d);
 
-/* ---- 영어 버전에서는 이름과 메뉴를 "한글 | English"로 함께 보인다 ---- */
-const both = (ko, en) => esc(ko) + (d.lang && en && en !== ko ? `<bdi class="bar"> | </bdi><bdi class="en" lang="en">${esc(en)}</bdi>` : '');
+/* ---- 두 버전 모두 이름과 메뉴를 "한글 | English"로 함께 보인다 ---- */
+const both = (ko, en) => esc(ko) + (en && en !== ko ? `<bdi class="bar"> | </bdi><bdi class="en" lang="en">${esc(en)}</bdi>` : '');
 const bi = (ko) => both(ko, UI[ko]);
-const flat2 = (ko, en) => (d.lang && en && en !== ko ? `${ko} | ${en}` : ko);
+const flat2 = (ko, en) => (en && en !== ko ? `${ko} | ${en}` : ko);
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 const lookEn = (id) => cap(EN_LOOK[id].name), useEn = (u) => (u.art ? lookEn(u.look) : USE_NAME[u.id][0]), useSub = (u) => (u.art ? LOOK_SUB[u.look][0] : USE_NAME[u.id][1]);
 
@@ -52,7 +52,7 @@ function pickList() {
 }
 const demo = (l) => USE['art-' + l.id] || USES.find((u) => u.look === l.id);
 function pickHTML() {
-  return `<div class="hero"><div class="wrap"><div><h1>${bi('무엇을 한 장에 담을까요?')}</h1><p>용도 ${USES.length}가지와 화풍 ${LOOKS.length}가지를 섞어 인포그래픽 프롬프트를 만듭니다.</p></div><div class="find">${ic('find')}<input type="search" id="q" value="${esc(ui.q)}" placeholder="${d.lang ? '여행, 회의, 칠판 | Search' : '여행, 회의, 칠판처럼 찾아보세요'}" aria-label="용도와 화풍 찾기" autocomplete="off"></div></div></div>
+  return `<div class="hero"><div class="wrap"><div><h1>${bi('무엇을 한 장에 담을까요?')}</h1><p>용도 ${USES.length}가지와 화풍 ${LOOKS.length}가지를 섞어 인포그래픽 프롬프트를 만듭니다.</p></div><div class="find">${ic('find')}<input type="search" id="q" value="${esc(ui.q)}" placeholder="${'여행, 회의, 칠판 | Search'}" aria-label="용도와 화풍 찾기" autocomplete="off"></div></div></div>
   <div class="wrap pick"><div class="side"></div><div id="res" aria-live="polite"></div></div>`;
 }
 function pickSide() {
@@ -134,7 +134,7 @@ const drive = () => { const e = $('#drive'); if (e) e.innerHTML = `<h2>${bi('기
 const NAV = [['pick', '고르기', 'grid'], ['make', '만들기', 'pen'], ['mine', '내 프롬프트', 'mark']];
 function frame() {
   const h = (i) => NAV.map(([k, t, n]) => `<a href="#/${k}"${view === k ? ' aria-current="page"' : ''}>${i ? ic(n) : ''}<span>${bi(t)}</span></a>`).join('');
-  document.body.classList.toggle('two', !!d.lang); $('.tabs').innerHTML = h(0); $('.dock').innerHTML = h(1); document.body.classList.toggle('making', view === 'make'); $$('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === d.lang));
+  $('.tabs').innerHTML = h(0); $('.dock').innerHTML = h(1); document.body.classList.toggle('making', view === 'make'); $$('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === d.lang));
   const m = Theme.get(), n = { system: '시스템', light: '라이트', dark: '다크' }[m], b = $('#theme'); b.innerHTML = ic({ system: 'auto', light: 'sun', dark: 'moon' }[m]); b.title = `${flat2('화면 밝기', UI['화면 밝기'])}: ${flat2(n, UI[n])}`; b.setAttribute('aria-label', b.title); const g = $('#gear'); g.innerHTML = ic('gear'); g.title = flat2('설정', UI['설정']); g.setAttribute('aria-label', g.title); pill(Sync.state());
   document.title = ({ make: '만들기 · ', mine: '내 프롬프트 · ', set: '설정 · ' }[view] || '') + '프롬프트 인포그래픽';
 }

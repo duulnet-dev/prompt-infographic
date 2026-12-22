@@ -1,4 +1,4 @@
-/* 영어 버전에서 한글 이름 옆에 "한글 | English"로 함께 보일 말 */
+/* 한글 이름 옆에 "한글 | English"로 함께 보일 말 */
 const table = (t) => Object.fromEntries(t.trim().split('\n').map((l) => { const [k, ...v] = l.split('|'); return [k, v]; }));
 /* 용도: 아이디|이름|설명 */
 export const USE_NAME = table(`

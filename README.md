@@ -13,7 +13,7 @@
 | `docs/js/uses.js` | 용도 (한 줄에 하나) |
 | `docs/js/looks.js`, `looks-more.js`, `detail.js` | 화풍의 색, 글꼴, 설명 |
 | `docs/js/en.js` | 영어 버전의 주제, 칸 이름, 설명 |
-| `docs/js/en-names.js` | 영어 버전에서 한글 옆에 함께 보이는 이름, 설명, 메뉴 |
+| `docs/js/en-names.js` | 한글 옆에 함께 보이는 이름, 설명, 메뉴 |
 | `docs/js/sketch.js`, `grounds.js` | 미리보기 그림 |
 | `docs/js/prompt.js` | 완성되는 프롬프트의 문장 |
 | `docs/js/merge.js`, `sync.js` | 기기끼리 합치기, 드라이브 연결 |
