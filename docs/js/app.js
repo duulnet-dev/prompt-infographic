@@ -3,10 +3,11 @@ import { LOOKS, LOOK, LOOK_GROUPS } from './looks.js';
 import { sketch, thumb } from './sketch.js';
 import { build, isAuto, itemsOf, topicOf, sample, DIRS, DENS, TARGETS } from './prompt.js';
 import { EN_USE, EN_LOOK } from './en.js';
+import { USE_NAME, LOOK_SUB, UI } from './en-names.js';
 import * as Store from './store.js';
 import * as Sync from './sync.js';
 
-export const VERSION = '1.2.0';
+export const VERSION = '1.3.0';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const PATH = { grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', pen: 'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4', mark: 'M6 3h12v18l-6-5-6 5z', find: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5', sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5', moon: 'M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10z', auto: 'M3 5h18v11H3zM8 20h8M12 16v4', gear: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', star: 'M12 3l2.800 5.800 6.200.900-4.500 4.400 1.100 6.300L12 17.400l-5.600 3 1.100-6.300L3 9.700l6.200-.900z', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6' };
@@ -17,6 +18,13 @@ let d = { ...FRESH, ...(Store.clean({ ...FRESH, id: 'x', ...Store.local.get('pi-
 const ui = { axis: 'use', group: '전체', lgroup: '전체', q: '', mq: '', fav: false, panel: 'text', more: false, made: !!Store.local.get('pi-draft', null) };
 let view = '', ready = false;
 const saveDraft = () => Store.local.set('pi-draft', d);
+
+/* ---- 영어 버전에서는 이름과 메뉴를 "한글 | English"로 함께 보인다 ---- */
+const both = (ko, en) => esc(ko) + (d.lang && en && en !== ko ? `<bdi class="bar"> | </bdi><bdi class="en" lang="en">${esc(en)}</bdi>` : '');
+const bi = (ko) => both(ko, UI[ko]);
+const flat2 = (ko, en) => (d.lang && en && en !== ko ? `${ko} | ${en}` : ko);
+const cap = (t) => t[0].toUpperCase() + t.slice(1);
+const lookEn = (id) => cap(EN_LOOK[id].name), useEn = (u) => (u.art ? lookEn(u.look) : USE_NAME[u.id][0]), useSub = (u) => (u.art ? LOOK_SUB[u.look][0] : USE_NAME[u.id][1]);
 
 /* ---- 알림과 복사 ---- */
 let tt = 0;
@@ -36,70 +44,70 @@ const big = (p) => sketch({ lay: USE[p.use].lay, look: LOOK[p.look], title: topi
 /* ---- 고르기 ---- */
 const words = (q) => q.trim().toLowerCase().split(/\s+/).filter(Boolean);
 const pic = (u, l) => thumb(sample(u, d.lang), l, d.lang);
-const hay = (u) => [u.art ? LOOK[u.look].en : `${EN_USE[u.id].name} ${EN_USE[u.id].topic}`, u.name, u.hint, u.topic, u.g, LOOK[u.look].name, u.items.join(' '), u.ko].join(' ').toLowerCase();
+const hay = (u) => [u.art ? LOOK[u.look].en : `${EN_USE[u.id].name} ${EN_USE[u.id].topic}`, useEn(u), useSub(u), UI[u.g], u.name, u.hint, u.topic, u.g, LOOK[u.look].name, u.items.join(' '), u.ko].join(' ').toLowerCase();
 function pickList() {
   const w = words(ui.q), hit = (t) => w.every((x) => t.includes(x));
-  if (ui.axis === 'look') { return Object.entries(LOOK_GROUPS).filter(([g]) => ui.lgroup === '전체' || g === ui.lgroup).map(([g, ids]) => [g, ids.map((i) => LOOK[i]).filter((x) => hit(`${g} ${x.name} ${x.ko} ${x.en} ${EN_LOOK[x.id].name}`.toLowerCase())).map((x) => ({ k: x.id, use: demo(x), look: x.id, name: x.name, sub: x.ko.split('. ')[0] }))]).filter((x) => x[1].length); }
-  return GROUPS.filter((g) => ui.group === '전체' || g === ui.group).map((g) => [g, USES.filter((u) => u.g === g && hit(hay(u))).map((u) => ({ k: u.id, use: u, look: u.look, name: u.name, sub: u.hint }))]).filter((x) => x[1].length);
+  if (ui.axis === 'look') { return Object.entries(LOOK_GROUPS).filter(([g]) => ui.lgroup === '전체' || g === ui.lgroup).map(([g, ids]) => [g, ids.map((i) => LOOK[i]).filter((x) => hit(`${g} ${x.name} ${x.ko} ${x.en} ${EN_LOOK[x.id].name} ${LOOK_SUB[x.id]} ${UI[g]}`.toLowerCase())).map((x) => ({ k: x.id, use: demo(x), look: x.id, name: x.name, sub: x.ko.split('. ')[0], en: lookEn(x.id), es: LOOK_SUB[x.id][0] }))]).filter((x) => x[1].length); }
+  return GROUPS.filter((g) => ui.group === '전체' || g === ui.group).map((g) => [g, USES.filter((u) => u.g === g && hit(hay(u))).map((u) => ({ k: u.id, use: u, look: u.look, name: u.name, sub: u.hint, en: useEn(u), es: useSub(u) }))]).filter((x) => x[1].length);
 }
 const demo = (l) => USE['art-' + l.id] || USES.find((u) => u.look === l.id);
 function pickHTML() {
-  return `<div class="hero"><div class="wrap"><div><h1>무엇을 한 장에 담을까요?</h1><p>용도 ${USES.length}가지와 화풍 ${LOOKS.length}가지를 섞어 인포그래픽 프롬프트를 만듭니다.</p></div><div class="find">${ic('find')}<input type="search" id="q" value="${esc(ui.q)}" placeholder="여행, 회의, 칠판처럼 찾아보세요" aria-label="용도와 화풍 찾기" autocomplete="off"></div></div></div>
+  return `<div class="hero"><div class="wrap"><div><h1>${bi('무엇을 한 장에 담을까요?')}</h1><p>용도 ${USES.length}가지와 화풍 ${LOOKS.length}가지를 섞어 인포그래픽 프롬프트를 만듭니다.</p></div><div class="find">${ic('find')}<input type="search" id="q" value="${esc(ui.q)}" placeholder="${d.lang ? '여행, 회의, 칠판 | Search' : '여행, 회의, 칠판처럼 찾아보세요'}" aria-label="용도와 화풍 찾기" autocomplete="off"></div></div></div>
   <div class="wrap pick"><div class="side"></div><div id="res" aria-live="polite"></div></div>`;
 }
 function pickSide() {
-  $('.side').innerHTML = `<div class="seg" role="group" aria-label="고르는 방법">${[['use', '용도로'], ['look', '화풍으로']].map(([k, t]) => `<button type="button" data-axis="${k}" aria-pressed="${ui.axis === k}">${t}</button>`).join('')}</div>` + `<div class="groups" role="group" aria-label="${ui.axis === 'use' ? '용도' : '화풍'} 묶음">${(ui.axis === 'use' ? [['전체', USES.length], ...GROUPS.map((g) => [g, USES.filter((u) => u.g === g).length])] : [['전체', LOOKS.length], ...Object.entries(LOOK_GROUPS).map(([g, x]) => [g, x.length])]).map(([g, n]) => `<button type="button" data-group="${g}" aria-pressed="${(ui.axis === 'use' ? ui.group : ui.lgroup) === g}">${g}<span>${n}</span></button>`).join('')}</div>`;
+  $('.side').innerHTML = `<div class="seg" role="group" aria-label="고르는 방법">${[['use', '용도로'], ['look', '화풍으로']].map(([k, t]) => `<button type="button" data-axis="${k}" aria-pressed="${ui.axis === k}">${bi(t)}</button>`).join('')}</div>` + `<div class="groups" role="group" aria-label="${ui.axis === 'use' ? '용도' : '화풍'} 묶음">${(ui.axis === 'use' ? [['전체', USES.length], ...GROUPS.map((g) => [g, USES.filter((u) => u.g === g).length])] : [['전체', LOOKS.length], ...Object.entries(LOOK_GROUPS).map(([g, x]) => [g, x.length])]).map(([g, n]) => `<button type="button" data-group="${g}" aria-pressed="${(ui.axis === 'use' ? ui.group : ui.lgroup) === g}"><em>${bi(g)}</em><span>${n}</span></button>`).join('')}</div>`;
 }
 function pickRes() {
   const r = $('#res'), l = pickList();
-  if (!l.length) { r.innerHTML = `<div class="none"><h2>찾는 것이 없습니다</h2><p>다른 낱말로 찾거나 전체에서 골라 보세요.</p><button type="button" class="btn" data-act="clear">전체 보기</button></div>`; return; }
-  r.innerHTML = l.map(([g, xs]) => `<section class="sec">${g ? `<h2>${g}</h2>` : ''}<div class="grid">${xs.map((x) => `<button type="button" class="item" data-use="${ui.axis === 'use' ? x.k : ''}" data-look="${x.look}"><span class="pic"></span><b>${esc(x.name)}</b><i>${esc(x.sub)}</i></button>`).join('')}</div></section>`).join('');
+  if (!l.length) { r.innerHTML = `<div class="none"><h2>${bi('찾는 것이 없습니다')}</h2><p>다른 낱말로 찾거나 전체에서 골라 보세요.</p><button type="button" class="btn" data-act="clear">${bi('전체 보기')}</button></div>`; return; }
+  r.innerHTML = l.map(([g, xs]) => `<section class="sec">${g ? `<h2>${bi(g)}</h2>` : ''}<div class="grid">${xs.map((x) => `<button type="button" class="item" data-use="${ui.axis === 'use' ? x.k : ''}" data-look="${x.look}"><span class="pic"></span><b>${both(x.name, x.en)}</b><i>${both(x.sub, x.es)}</i></button>`).join('')}</div></section>`).join('');
   const flat = l.flatMap((x) => x[1]); $$('.pic', r).forEach((el, i) => lazy(el, () => pic(flat[i].use, LOOK[flat[i].look])));
 }
 
 /* ---- 만들기 ---- */
-const opts = (k, xs, cls = '') => `<div class="row ${cls}">${xs.map(([v, t, s]) => `<button type="button" class="opt" data-set="${k}" data-v="${v}" aria-pressed="${String(d[k]) === String(v)}">${t}${s ? `<small>${s}</small>` : ''}</button>`).join('')}</div>`;
+const opts = (k, xs, cls = '') => `<div class="row ${cls}">${xs.map(([v, t, s]) => `<button type="button" class="opt" data-set="${k}" data-v="${v}" aria-pressed="${String(d[k]) === String(v)}">${bi(t)}${s ? `<small>${s}</small>` : ''}</button>`).join('')}</div>`;
 function makeHTML() {
   const u = USE[d.use], q = sample(u, d.lang);
   return `<div class="wrap"><div class="make" data-p="${ui.panel}">
   <div class="left" data-p="${ui.panel}">
-    <div class="steps" role="group" aria-label="만들기 단계">${[['text', '내용'], ['look', '화풍'], ['shape', '모양'], ['to', '보낼 곳']].map(([k, t]) => `<button type="button" data-panel="${k}" aria-pressed="${ui.panel === k}">${t}</button>`).join('')}</div>
-    <div class="now"><div><h1>${esc(u.name)}</h1><p>${esc(u.hint)}</p></div><a class="btn" href="#/pick">용도 바꾸기</a></div>
-    <div class="fs text"><label for="f-topic">주제 <span>비워 두면 AI가 알아서 정합니다</span></label><input type="text" id="f-topic" data-f="topic" maxlength="300" value="${esc(d.topic)}" placeholder="${d.lang ? 'e.g. ' : '예: '}${esc(q.topic)}">${d.lang ? '<p class="hint">그림 속 글자가 영어로 나옵니다. 한국어로 적어도 AI가 영어로 옮깁니다.</p>' : ''}</div>
-    <div class="fs text"><label for="f-items">칸 이름 <span>쉼표로 나누기, 최대 6개</span></label><input type="text" id="f-items" data-f="items" maxlength="300" value="${esc(d.items)}" placeholder="${d.lang ? 'e.g. ' : '예: '}${esc(q.items.join(', '))}"></div>
-    <div class="fs text"><label for="f-data">담을 내용 <span>있을 때만</span></label><textarea id="f-data" data-f="data" maxlength="20000" placeholder="${d.lang ? 'Paste notes or numbers and only those will be used' : '숫자나 메모를 붙여 넣으면 그 내용만 씁니다'}">${esc(d.data)}</textarea></div>
-    <fieldset class="fs lk"><legend>화풍</legend><div class="looks"></div><button type="button" class="linkb" data-act="more"></button></fieldset>
-    <fieldset class="fs shape"><legend>방향</legend>${opts('dir', Object.entries(DIRS).map(([k, x]) => [k, x[0], x[1]]))}</fieldset>
-    <fieldset class="fs shape"><legend>정보량</legend>${opts('dens', Object.entries(DENS).map(([k, x]) => [k, x[0], x[1].split('.')[0]]), 'r3')}</fieldset>
-    <fieldset class="fs shape"><legend>중심 색</legend><div class="color"><button type="button" class="opt" data-act="nocolor" aria-pressed="${!d.color}">화풍 그대로</button><button type="button" class="opt" data-act="color" aria-pressed="${!!d.color}">내 색으로</button><input type="color" data-f="color" value="${d.color || LOOK[d.look].c[0]}" aria-label="내 색 고르기"></div></fieldset>
-    <fieldset class="fs to"><legend>보낼 곳</legend>${opts('to', Object.entries(TARGETS).map(([k, x]) => [k, x.name]))}</fieldset>
+    <div class="steps" role="group" aria-label="만들기 단계">${[['text', '내용'], ['look', '화풍'], ['shape', '모양'], ['to', '보낼 곳']].map(([k, t]) => `<button type="button" data-panel="${k}" aria-pressed="${ui.panel === k}">${bi(t)}</button>`).join('')}</div>
+    <div class="now"><div><h1>${both(u.name, useEn(u))}</h1><p>${both(u.hint, useSub(u))}</p></div><a class="btn" href="#/pick">${bi('용도 바꾸기')}</a></div>
+    <div class="fs text"><label for="f-topic">${bi('주제')} <span>비워 두면 AI가 알아서 정합니다</span></label><input type="text" id="f-topic" data-f="topic" maxlength="300" value="${esc(d.topic)}" placeholder="${d.lang ? 'e.g. ' : '예: '}${esc(q.topic)}">${d.lang ? '<p class="hint">그림 속 글자가 영어로 나옵니다. 한국어로 적어도 AI가 영어로 옮깁니다.</p>' : ''}</div>
+    <div class="fs text"><label for="f-items">${bi('칸 이름')} <span>쉼표로 나누기, 최대 6개</span></label><input type="text" id="f-items" data-f="items" maxlength="300" value="${esc(d.items)}" placeholder="${d.lang ? 'e.g. ' : '예: '}${esc(q.items.join(', '))}"></div>
+    <div class="fs text"><label for="f-data">${bi('담을 내용')} <span>있을 때만</span></label><textarea id="f-data" data-f="data" maxlength="20000" placeholder="${d.lang ? 'Paste notes or numbers and only those will be used' : '숫자나 메모를 붙여 넣으면 그 내용만 씁니다'}">${esc(d.data)}</textarea></div>
+    <fieldset class="fs lk"><legend>${bi('화풍')}</legend><div class="looks"></div><button type="button" class="linkb" data-act="more"></button></fieldset>
+    <fieldset class="fs shape"><legend>${bi('방향')}</legend>${opts('dir', Object.entries(DIRS).map(([k, x]) => [k, x[0], x[1]]))}</fieldset>
+    <fieldset class="fs shape"><legend>${bi('정보량')}</legend>${opts('dens', Object.entries(DENS).map(([k, x]) => [k, x[0], x[1].split('.')[0]]), 'r3')}</fieldset>
+    <fieldset class="fs shape"><legend>${bi('중심 색')}</legend><div class="color"><button type="button" class="opt" data-act="nocolor" aria-pressed="${!d.color}">${bi('화풍 그대로')}</button><button type="button" class="opt" data-act="color" aria-pressed="${!!d.color}">${bi('내 색으로')}</button><input type="color" data-f="color" value="${d.color || LOOK[d.look].c[0]}" aria-label="내 색 고르기"></div></fieldset>
+    <fieldset class="fs to"><legend>${bi('보낼 곳')}</legend>${opts('to', Object.entries(TARGETS).map(([k, x]) => [k, x.name]))}</fieldset>
   </div>
   <div class="right"><div class="stage"><div class="sheet"></div><p></p></div>
-    <section class="out"><header><h2>프롬프트</h2><a class="btn go" target="_blank" rel="noopener"></a><button type="button" class="btn" data-act="save"></button><button type="button" class="btn main" data-act="copy">${ic('copy')}복사</button></header><pre tabindex="0" aria-label="완성된 프롬프트"></pre><footer></footer></section></div>
-  <div class="cta"><button type="button" class="btn" data-act="save"></button><button type="button" class="btn main" data-act="copy">${ic('copy')}프롬프트 복사</button></div>
+    <section class="out"><header><h2>${bi('프롬프트')}</h2><a class="btn go" target="_blank" rel="noopener"></a><button type="button" class="btn" data-act="save"></button><button type="button" class="btn main" data-act="copy">${ic('copy')}<span>${bi('복사')}</span></button></header><pre tabindex="0" aria-label="완성된 프롬프트"></pre><footer></footer></section></div>
+  <div class="cta"><button type="button" class="btn" data-act="save"></button><button type="button" class="btn main" data-act="copy">${ic('copy')}<span>${bi('프롬프트 복사')}</span></button></div>
   </div></div>`;
 }
 function makeLooks() {
   const u = USE[d.use], s = suited(u), rest = LOOKS.map((l) => l.id).filter((x) => !s.includes(x)); let ids = [...s, ...rest];
   if (!ui.more) { ids = ids.slice(0, 9); if (!ids.includes(d.look)) ids[8] = d.look; }
-  $('.looks').innerHTML = ids.map((id) => `<button type="button" class="look" data-lk="${id}" aria-pressed="${d.look === id}"><span class="pic"></span>${s.slice(0, 3).includes(id) ? '<em>어울림</em>' : ''}<span>${esc(LOOK[id].name)}</span></button>`).join('');
+  $('.looks').innerHTML = ids.map((id) => `<button type="button" class="look" data-lk="${id}" aria-pressed="${d.look === id}"><span class="pic"></span>${s.slice(0, 3).includes(id) ? `<em>${bi('어울림')}</em>` : ''}<span>${both(LOOK[id].name, lookEn(id))}</span></button>`).join('');
   $$('.looks .pic').forEach((el, i) => lazy(el, () => pic(u, LOOK[ids[i]])));
-  $('[data-act=more]').textContent = ui.more ? '간단히 보기' : `화풍 ${LOOKS.length}가지 모두 보기`;
+  $('[data-act=more]').innerHTML = ui.more ? bi('간단히 보기') : both(`화풍 ${LOOKS.length}가지 모두 보기`, `Show all ${LOOKS.length} styles`);
 }
 function makeOut() {
   const s = $('.sheet'); if (!s) return; s.dataset.d = d.dir; s.innerHTML = big(d);
-  $('.stage p').textContent = isAuto(d) && d.to !== 'mj' ? (d.to === 'nlm' ? '제목은 보기입니다. 주제는 올려 둔 자료에서 AI가 고릅니다.' : '제목은 보기입니다. 주제는 AI가 알아서 정합니다.') : '배치와 색을 보는 견본입니다. 실제 그림은 보낸 곳의 AI가 그립니다.'; $('.out pre').textContent = build(d); const t = TARGETS[d.to], go = $('.go'); go.href = t.url; go.innerHTML = `${esc(t.name)} 열기`; $('.out footer').textContent = (d.lang && t.tipEn) || t.tip; $('.out pre').lang = d.lang || 'ko';
-  $$('[data-act=save]').forEach((b) => { b.textContent = d.id && Store.get(d.id) ? '고친 것 저장' : '저장'; });
+  $('.stage p').textContent = isAuto(d) && d.to !== 'mj' ? (d.to === 'nlm' ? '제목은 보기입니다. 주제는 올려 둔 자료에서 AI가 고릅니다.' : '제목은 보기입니다. 주제는 AI가 알아서 정합니다.') : '배치와 색을 보는 견본입니다. 실제 그림은 보낸 곳의 AI가 그립니다.'; $('.out pre').textContent = build(d); const t = TARGETS[d.to], go = $('.go'); go.href = t.url; go.innerHTML = both(`${t.name} 열기`, `Open ${UI[t.name] || t.name}`); $('.out footer').textContent = (d.lang && t.tipEn) || t.tip; $('.out pre').lang = d.lang || 'ko';
+  $$('[data-act=save]').forEach((b) => { b.innerHTML = `<span>${bi(d.id && Store.get(d.id) ? '고친 것 저장' : '저장')}</span>`; });
 }
 function change(o) { d = { ...d, ...o }; saveDraft(); makeOut(); }
 
 /* ---- 내 프롬프트 ---- */
-const title = (x) => x.name || x.topic.trim() || `${USE[x.use].name} (주제는 AI가 정함)`;
-function mineHTML() { return `<div class="wrap page"><h1>내 프롬프트</h1><div class="barr"><div class="find">${ic('find')}<input type="search" id="mq" value="${esc(ui.mq)}" placeholder="저장한 것에서 찾기" aria-label="저장한 프롬프트 찾기" autocomplete="off"></div><div class="seg" role="group" aria-label="보기">${[[0, '전체'], [1, '즐겨찾기']].map(([k, t]) => `<button type="button" data-fav="${k}" aria-pressed="${ui.fav === !!k}">${t}</button>`).join('')}</div></div><div id="res"></div></div>`; }
+const title = (x) => x.name || x.topic.trim() || `${flat2(USE[x.use].name, useEn(USE[x.use]))} (주제는 AI가 정함)`;
+function mineHTML() { return `<div class="wrap page"><h1>${bi('내 프롬프트')}</h1><div class="barr"><div class="find">${ic('find')}<input type="search" id="mq" value="${esc(ui.mq)}" placeholder="${flat2('저장한 것에서 찾기', 'Search')}" aria-label="저장한 프롬프트 찾기" autocomplete="off"></div><div class="seg" role="group" aria-label="보기">${[[0, '전체'], [1, '즐겨찾기']].map(([k, t]) => `<button type="button" data-fav="${k}" aria-pressed="${ui.fav === !!k}">${bi(t)}</button>`).join('')}</div></div><div id="res"></div></div>`; }
 function mineRes() {
-  const all = Store.list(), w = words(ui.mq), l = all.filter((x) => (!ui.fav || x.fav) && w.every((q) => [title(x), x.items, x.data, USE[x.use].name, LOOK[x.look].name].join(' ').toLowerCase().includes(q))), r = $('#res');
-  if (!l.length) { r.innerHTML = all.length ? `<div class="none"><h2>${ui.fav && !w.length ? '즐겨찾기가 비어 있습니다' : '찾는 것이 없습니다'}</h2><p>${ui.fav && !w.length ? '자주 쓰는 프롬프트의 별을 누르면 여기에 모입니다.' : '다른 낱말로 찾아보세요.'}</p></div>` : `<div class="none"><h2>아직 저장한 프롬프트가 없습니다</h2><p>만들기에서 저장을 누르면 여기에 모입니다.</p><a class="btn main" href="#/pick">용도 고르러 가기</a></div>`; return; }
-  r.innerHTML = `<div class="mine">${l.map((x) => `<article class="saved" data-id="${esc(x.id)}"><a href="#/make/${encodeURIComponent(x.id)}" aria-label="${esc(title(x))} 열기"></a><div><h2>${esc(title(x))}</h2><p>${esc([...new Set([USE[x.use].name, LOOK[x.look].name])].join(", "))}, ${TARGETS[x.to].name}${x.lang ? ', 영어' : ''}</p></div><footer><button type="button" class="btn" data-act="mcopy">${ic('copy')}복사</button><button type="button" class="ib" data-act="star" aria-pressed="${x.fav}" aria-label="즐겨찾기" title="즐겨찾기">${ic('star')}</button><button type="button" class="ib" data-act="del" aria-label="지우기" title="지우기">${ic('trash')}</button></footer></article>`).join('')}</div>`;
+  const all = Store.list(), w = words(ui.mq), l = all.filter((x) => (!ui.fav || x.fav) && w.every((q) => [title(x), useEn(USE[x.use]), lookEn(x.look), x.items, x.data, USE[x.use].name, LOOK[x.look].name].join(' ').toLowerCase().includes(q))), r = $('#res');
+  if (!l.length) { r.innerHTML = all.length ? `<div class="none"><h2>${bi(ui.fav && !w.length ? '즐겨찾기가 비어 있습니다' : '찾는 것이 없습니다')}</h2><p>${ui.fav && !w.length ? '자주 쓰는 프롬프트의 별을 누르면 여기에 모입니다.' : '다른 낱말로 찾아보세요.'}</p></div>` : `<div class="none"><h2>${bi('아직 저장한 프롬프트가 없습니다')}</h2><p>만들기에서 저장을 누르면 여기에 모입니다.</p><a class="btn main" href="#/pick">${bi('용도 고르러 가기')}</a></div>`; return; }
+  r.innerHTML = `<div class="mine">${l.map((x) => `<article class="saved" data-id="${esc(x.id)}"><a href="#/make/${encodeURIComponent(x.id)}" aria-label="${esc(title(x))} 열기"></a><div><h2>${esc(title(x))}</h2><p>${both([...new Set([USE[x.use].name, LOOK[x.look].name]), TARGETS[x.to].name, ...(x.lang ? ['영어'] : [])].join(', '), [...new Set([useEn(USE[x.use]), lookEn(x.look)]), UI[TARGETS[x.to].name] || TARGETS[x.to].name, ...(x.lang ? ['English'] : [])].join(', '))}</p></div><footer><button type="button" class="btn" data-act="mcopy">${ic('copy')}<span>${bi('복사')}</span></button><button type="button" class="ib" data-act="star" aria-pressed="${x.fav}" aria-label="즐겨찾기" title="즐겨찾기">${ic('star')}</button><button type="button" class="ib" data-act="del" aria-label="지우기" title="지우기">${ic('trash')}</button></footer></article>`).join('')}</div>`;
   $$('.saved > a', r).forEach((el, i) => lazy(el, () => big(l[i])));
 }
 
@@ -109,28 +117,28 @@ const when = (t) => (t ? new Date(t).toLocaleString('ko-KR', { month: 'long', da
 const SY = { off: '연결 안 됨', login: '다시 연결 필요', busy: '맞추는 중', ok: '동기화됨', offline: '인터넷 없음', error: '동기화 오류', wait: '곧 올립니다' };
 function setHTML() {
   const s = Sync.state(), alone = matchMedia('(display-mode: standalone)').matches;
-  return `<div class="wrap page set"><h1>설정</h1>
-  <section><h2>화면 밝기</h2><p>시스템을 고르면 기기의 설정을 따라갑니다.</p><div class="barr"><div class="seg" role="group" aria-label="화면 밝기">${[['system', '시스템'], ['light', '라이트'], ['dark', '다크']].map(([k, t]) => `<button type="button" data-theme-set="${k}" aria-pressed="${Theme.get() === k}">${t}</button>`).join('')}</div></div></section>
-  <section id="drive"><h2>기기끼리 맞추기</h2>${driveHTML(s)}</section>
-  <section><h2>백업</h2><p>저장한 프롬프트 ${Store.list().length}개를 파일 하나로 내려받거나 다시 불러옵니다.</p><div class="barr"><button type="button" class="btn" data-act="export">파일로 내려받기</button><button type="button" class="btn" data-act="import">파일 불러오기</button><input type="file" id="imp" accept="application/json,.json" hidden></div></section>
-  ${alone ? '' : `<section><h2>앱으로 설치</h2><p>설치하면 바탕 화면이나 홈 화면에서 바로 열리고, 인터넷이 없어도 쓸 수 있습니다.</p>${installer ? '<div class="barr"><button type="button" class="btn main" data-act="install">설치하기</button></div>' : '<p>아이폰과 아이패드는 사파리의 공유 버튼에서 「홈 화면에 추가」를, 다른 기기는 브라우저 메뉴에서 「앱 설치」를 누르세요.</p>'}</section>`}
-  <section><h2>앱 정보</h2><p>프롬프트 인포그래픽 ${VERSION}</p><p>프롬프트는 이 기기에 저장되고, 드라이브를 연결했을 때만 내 구글 드라이브로 올라갑니다. 다른 서버로 보내지 않습니다.</p><p>글꼴은 모두 SIL Open Font License로 배포되는 것입니다. <a href="fonts/LICENSES.txt" target="_blank" rel="noopener">글꼴 목록</a></p></section></div>`;
+  return `<div class="wrap page set"><h1>${bi('설정')}</h1>
+  <section><h2>${bi('화면 밝기')}</h2><p>시스템을 고르면 기기의 설정을 따라갑니다.</p><div class="barr"><div class="seg" role="group" aria-label="화면 밝기">${[['system', '시스템'], ['light', '라이트'], ['dark', '다크']].map(([k, t]) => `<button type="button" data-theme-set="${k}" aria-pressed="${Theme.get() === k}">${bi(t)}</button>`).join('')}</div></div></section>
+  <section id="drive"><h2>${bi('기기끼리 맞추기')}</h2>${driveHTML(s)}</section>
+  <section><h2>${bi('백업')}</h2><p>저장한 프롬프트 ${Store.list().length}개를 파일 하나로 내려받거나 다시 불러옵니다.</p><div class="barr"><button type="button" class="btn" data-act="export">${bi('파일로 내려받기')}</button><button type="button" class="btn" data-act="import">${bi('파일 불러오기')}</button><input type="file" id="imp" accept="application/json,.json" hidden></div></section>
+  ${alone ? '' : `<section><h2>${bi('앱으로 설치')}</h2><p>설치하면 바탕 화면이나 홈 화면에서 바로 열리고, 인터넷이 없어도 쓸 수 있습니다.</p>${installer ? '<div class="barr"><button type="button" class="btn main" data-act="install">' + bi('설치하기') + '</button></div>' : '<p>아이폰과 아이패드는 사파리의 공유 버튼에서 「홈 화면에 추가」를, 다른 기기는 브라우저 메뉴에서 「앱 설치」를 누르세요.</p>'}</section>`}
+  <section><h2>${bi('앱 정보')}</h2><p>프롬프트 인포그래픽 ${VERSION}</p><p>프롬프트는 이 기기에 저장되고, 드라이브를 연결했을 때만 내 구글 드라이브로 올라갑니다. 다른 서버로 보내지 않습니다.</p><p>글꼴은 모두 SIL Open Font License로 배포되는 것입니다. <a href="fonts/LICENSES.txt" target="_blank" rel="noopener">글꼴 목록</a></p></section></div>`;
 }
 function driveHTML(s) {
-  if (!s.on) return `<p>구글 드라이브를 연결하면 PC, 태블릿, 휴대폰의 「내 프롬프트」가 같아집니다. 이 앱이 만든 파일만 읽고 씁니다.</p>${ui.err ? `<p class="err" role="alert">${esc(ui.err)}</p>` : ''}<div class="barr"><button type="button" class="btn main" data-act="connect" ${ui.busy ? 'disabled' : ''}>${ui.busy ? '구글 창에서 로그인해 주세요' : '구글 드라이브 연결'}</button></div>`;
-  return `<p class="${s.s === 'error' ? 'err' : s.s === 'ok' ? 'fine' : ''}">${SY[s.s]}${s.s === 'ok' && s.at ? `, ${when(s.at)}` : ''}</p>${s.err ? `<p class="err">${esc(s.err)}</p>` : ''}<p>고치면 바로 올리고, 화면이 켜져 있는 동안 15초마다 다른 기기의 변경을 확인합니다.</p><p>구글 정책에 따라 로그인이 약 한 시간 유지됩니다. 끝나면 화면을 누를 때 다시 이어집니다.</p><div class="barr"><button type="button" class="btn main" data-act="sync">지금 맞추기</button><button type="button" class="btn" data-act="off">연결 끊기</button></div>`;
+  if (!s.on) return `<p>구글 드라이브를 연결하면 PC, 태블릿, 휴대폰의 「내 프롬프트」가 같아집니다. 이 앱이 만든 파일만 읽고 씁니다.</p>${ui.err ? `<p class="err" role="alert">${esc(ui.err)}</p>` : ''}<div class="barr"><button type="button" class="btn main" data-act="connect" ${ui.busy ? 'disabled' : ''}>${bi(ui.busy ? '구글 창에서 로그인해 주세요' : '구글 드라이브 연결')}</button></div>`;
+  return `<p class="${s.s === 'error' ? 'err' : s.s === 'ok' ? 'fine' : ''}">${bi(SY[s.s])}${s.s === 'ok' && s.at ? `, ${when(s.at)}` : ''}</p>${s.err ? `<p class="err">${esc(s.err)}</p>` : ''}<p>고치면 바로 올리고, 화면이 켜져 있는 동안 15초마다 다른 기기의 변경을 확인합니다.</p><p>구글 정책에 따라 로그인이 약 한 시간 유지됩니다. 끝나면 화면을 누를 때 다시 이어집니다.</p><div class="barr"><button type="button" class="btn main" data-act="sync">${bi('지금 맞추기')}</button><button type="button" class="btn" data-act="off">${bi('연결 끊기')}</button></div>`;
 }
-const drive = () => { const e = $('#drive'); if (e) e.innerHTML = '<h2>기기끼리 맞추기</h2>' + driveHTML(Sync.state()); };
+const drive = () => { const e = $('#drive'); if (e) e.innerHTML = `<h2>${bi('기기끼리 맞추기')}</h2>` + driveHTML(Sync.state()); };
 
 /* ---- 틀 ---- */
 const NAV = [['pick', '고르기', 'grid'], ['make', '만들기', 'pen'], ['mine', '내 프롬프트', 'mark']];
 function frame() {
-  const h = (i) => NAV.map(([k, t, n]) => `<a href="#/${k}"${view === k ? ' aria-current="page"' : ''}>${i ? ic(n) : ''}${t}</a>`).join('');
-  $('.tabs').innerHTML = h(0); $('.dock').innerHTML = h(1); document.body.classList.toggle('making', view === 'make'); $$('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === d.lang));
-  const m = Theme.get(), n = { system: '시스템', light: '라이트', dark: '다크' }[m], b = $('#theme'); b.innerHTML = ic({ system: 'auto', light: 'sun', dark: 'moon' }[m]); b.title = `화면 밝기: ${n}`; b.setAttribute('aria-label', b.title); $('#gear').innerHTML = ic('gear');
+  const h = (i) => NAV.map(([k, t, n]) => `<a href="#/${k}"${view === k ? ' aria-current="page"' : ''}>${i ? ic(n) : ''}<span>${bi(t)}</span></a>`).join('');
+  document.body.classList.toggle('two', !!d.lang); $('.tabs').innerHTML = h(0); $('.dock').innerHTML = h(1); document.body.classList.toggle('making', view === 'make'); $$('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === d.lang));
+  const m = Theme.get(), n = { system: '시스템', light: '라이트', dark: '다크' }[m], b = $('#theme'); b.innerHTML = ic({ system: 'auto', light: 'sun', dark: 'moon' }[m]); b.title = `${flat2('화면 밝기', UI['화면 밝기'])}: ${flat2(n, UI[n])}`; b.setAttribute('aria-label', b.title); const g = $('#gear'); g.innerHTML = ic('gear'); g.title = flat2('설정', UI['설정']); g.setAttribute('aria-label', g.title); pill(Sync.state());
   document.title = ({ make: '만들기 · ', mine: '내 프롬프트 · ', set: '설정 · ' }[view] || '') + '프롬프트 인포그래픽';
 }
-function pill(s) { const b = $('.sync'); b.hidden = !Sync.state().on; b.dataset.s = s.s; b.textContent = SY[s.s]; b.title = s.err || '구글 드라이브 동기화'; }
+function pill(s) { const b = $('.sync'); b.hidden = !Sync.state().on; b.dataset.s = s.s; b.innerHTML = `<span>${bi(SY[s.s])}</span>`; b.title = s.err || '구글 드라이브 동기화'; }
 const pos = {};
 function show(keep) {
   const [, v = 'pick', id] = location.hash.split('/'), next = ['pick', 'make', 'mine', 'set'].includes(v) ? v : 'pick', m = $('#main');
@@ -200,7 +208,7 @@ document.addEventListener('keydown', (e) => { if (e.key === '/' && !/INPUT|TEXTA
 (async () => {
   const art = document.createElement('link'); art.rel = 'stylesheet'; art.href = 'fonts/art.css'; document.head.append(art);
   try { await Store.open(); } catch { $('#main').innerHTML = '<div class="wrap page"><div class="none"><h2>저장 공간을 열지 못했습니다</h2><p>비공개 창이라면 일반 창에서 열어 주세요.</p></div></div>'; return; }
-  Store.onChange(() => { if (view === 'mine') { const y = scrollY; mineRes(); scrollTo(0, y); } if (view === 'make') { const x = d.id && Store.get(d.id); if (!x) $$('[data-act=save]').forEach((b) => { b.textContent = '저장'; }); } });
+  Store.onChange(() => { if (view === 'mine') { const y = scrollY; mineRes(); scrollTo(0, y); } if (view === 'make') { const x = d.id && Store.get(d.id); if (!x) $$('[data-act=save]').forEach((b) => { b.innerHTML = `<span>${bi('저장')}</span>`; }); } });
   Sync.onStatus((s) => { pill(s); if (view === 'set' && !ui.busy) drive(); if (s.copies) toast(`다른 기기와 다르게 고친 프롬프트 ${s.copies}개는 두 판을 모두 남겼습니다.`); });
   Sync.start(); pill(Sync.state()); show(); ready = true;
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
