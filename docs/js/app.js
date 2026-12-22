@@ -1,11 +1,11 @@
 import { USES, USE, GROUPS, suited } from './uses.js';
 import { LOOKS, LOOK } from './looks.js';
 import { sketch, thumb } from './sketch.js';
-import { build, itemsOf, topicOf, DIRS, DENS, TARGETS } from './prompt.js';
+import { build, isAuto, itemsOf, topicOf, DIRS, DENS, TARGETS } from './prompt.js';
 import * as Store from './store.js';
 import * as Sync from './sync.js';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const PATH = { grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', pen: 'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4', mark: 'M6 3h12v18l-6-5-6 5z', find: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5', sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5', moon: 'M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10z', auto: 'M3 5h18v11H3zM8 20h8M12 16v4', gear: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', star: 'M12 3l2.800 5.800 6.200.900-4.500 4.400 1.100 6.300L12 17.400l-5.600 3 1.100-6.300L3 9.700l6.200-.900z', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6' };
@@ -63,8 +63,8 @@ function makeHTML() {
   <div class="left" data-p="${ui.panel}">
     <div class="steps" role="group" aria-label="만들기 단계">${[['text', '내용'], ['look', '화풍'], ['shape', '모양'], ['to', '보낼 곳']].map(([k, t]) => `<button type="button" data-panel="${k}" aria-pressed="${ui.panel === k}">${t}</button>`).join('')}</div>
     <div class="now"><div><h1>${esc(u.name)}</h1><p>${esc(u.hint)}</p></div><a class="btn" href="#/pick">용도 바꾸기</a></div>
-    <div class="fs text"><label for="f-topic">주제</label><input type="text" id="f-topic" data-f="topic" maxlength="300" value="${esc(d.topic)}" placeholder="${esc(u.topic)}"></div>
-    <div class="fs text"><label for="f-items">칸 이름 <span>쉼표로 나누기, 최대 6개</span></label><input type="text" id="f-items" data-f="items" maxlength="300" value="${esc(d.items)}" placeholder="${esc(u.items.join(', '))}"></div>
+    <div class="fs text"><label for="f-topic">주제 <span>비워 두면 AI가 알아서 정합니다</span></label><input type="text" id="f-topic" data-f="topic" maxlength="300" value="${esc(d.topic)}" placeholder="예: ${esc(u.topic)}"></div>
+    <div class="fs text"><label for="f-items">칸 이름 <span>쉼표로 나누기, 최대 6개</span></label><input type="text" id="f-items" data-f="items" maxlength="300" value="${esc(d.items)}" placeholder="예: ${esc(u.items.join(', '))}"></div>
     <div class="fs text"><label for="f-data">담을 내용 <span>있을 때만</span></label><textarea id="f-data" data-f="data" maxlength="20000" placeholder="숫자나 메모를 붙여 넣으면 그 내용만 씁니다">${esc(d.data)}</textarea></div>
     <fieldset class="fs lk"><legend>화풍</legend><div class="looks"></div><button type="button" class="linkb" data-act="more"></button></fieldset>
     <fieldset class="fs shape"><legend>방향</legend>${opts('dir', Object.entries(DIRS).map(([k, x]) => [k, x[0], x[1]]))}</fieldset>
@@ -72,7 +72,7 @@ function makeHTML() {
     <fieldset class="fs shape"><legend>중심 색</legend><div class="color"><button type="button" class="opt" data-act="nocolor" aria-pressed="${!d.color}">화풍 그대로</button><button type="button" class="opt" data-act="color" aria-pressed="${!!d.color}">내 색으로</button><input type="color" data-f="color" value="${d.color || LOOK[d.look].c[0]}" aria-label="내 색 고르기"></div></fieldset>
     <fieldset class="fs to"><legend>보낼 곳</legend>${opts('to', Object.entries(TARGETS).map(([k, x]) => [k, x.name]))}</fieldset>
   </div>
-  <div class="right"><div class="stage"><div class="sheet"></div><p>배치와 색을 보는 견본입니다. 실제 그림은 보낸 곳의 AI가 그립니다.</p></div>
+  <div class="right"><div class="stage"><div class="sheet"></div><p></p></div>
     <section class="out"><header><h2>프롬프트</h2><a class="btn go" target="_blank" rel="noopener"></a><button type="button" class="btn" data-act="save"></button><button type="button" class="btn main" data-act="copy">${ic('copy')}복사</button></header><pre tabindex="0" aria-label="완성된 프롬프트"></pre><footer></footer></section></div>
   <div class="cta"><button type="button" class="btn" data-act="save"></button><button type="button" class="btn main" data-act="copy">${ic('copy')}프롬프트 복사</button></div>
   </div></div>`;
@@ -86,13 +86,13 @@ function makeLooks() {
 }
 function makeOut() {
   const s = $('.sheet'); if (!s) return; s.dataset.d = d.dir; s.innerHTML = big(d);
-  $('.out pre').textContent = build(d); const t = TARGETS[d.to], go = $('.go'); go.href = t.url; go.innerHTML = `${esc(t.name)} 열기`; $('.out footer').textContent = t.tip;
+  $('.stage p').textContent = isAuto(d) && d.to !== 'mj' ? (d.to === 'nlm' ? '제목은 보기입니다. 주제는 올려 둔 자료에서 AI가 고릅니다.' : '제목은 보기입니다. 주제는 AI가 알아서 정합니다.') : '배치와 색을 보는 견본입니다. 실제 그림은 보낸 곳의 AI가 그립니다.'; $('.out pre').textContent = build(d); const t = TARGETS[d.to], go = $('.go'); go.href = t.url; go.innerHTML = `${esc(t.name)} 열기`; $('.out footer').textContent = t.tip;
   $$('[data-act=save]').forEach((b) => { b.textContent = d.id && Store.get(d.id) ? '고친 것 저장' : '저장'; });
 }
 function change(o) { d = { ...d, ...o }; saveDraft(); makeOut(); }
 
 /* ---- 내 프롬프트 ---- */
-const title = (x) => x.name || topicOf(x);
+const title = (x) => x.name || x.topic.trim() || `${USE[x.use].name} (주제는 AI가 정함)`;
 function mineHTML() { return `<div class="wrap page"><h1>내 프롬프트</h1><div class="barr"><div class="find">${ic('find')}<input type="search" id="mq" value="${esc(ui.mq)}" placeholder="저장한 것에서 찾기" aria-label="저장한 프롬프트 찾기" autocomplete="off"></div><div class="seg" role="group" aria-label="보기">${[[0, '전체'], [1, '즐겨찾기']].map(([k, t]) => `<button type="button" data-fav="${k}" aria-pressed="${ui.fav === !!k}">${t}</button>`).join('')}</div></div><div id="res"></div></div>`; }
 function mineRes() {
   const all = Store.list(), w = words(ui.mq), l = all.filter((x) => (!ui.fav || x.fav) && w.every((q) => [title(x), x.items, x.data, USE[x.use].name, LOOK[x.look].name].join(' ').toLowerCase().includes(q))), r = $('#res');

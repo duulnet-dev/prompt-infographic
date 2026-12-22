@@ -1,6 +1,7 @@
 /* 고른 것을 AI에게 보낼 글로 바꾼다. */
 import { USE } from './uses.js';
 import { LOOK } from './looks.js';
+import { DETAIL } from './detail.js';
 
 export const DIRS = { wide: ['가로', '16:9'], tall: ['세로', '4:5'], story: ['폰 화면', '9:16'], square: ['정사각', '1:1'] };
 export const DENS = { 3: ['간단히', '3개. 항목마다 짧은 한 문장'], 4: ['보통', '4개. 항목마다 한두 문장'], 6: ['자세히', '6개. 항목마다 근거까지'] };
@@ -22,15 +23,22 @@ export function itemsOf(p) {
   if (own.length) return own;
   return topicOf(p) === u.topic || FIXED.has(u.id) ? u.items : [];
 }
+/* 주제도 내용도 비어 있으면 AI가 스스로 정한다 */
+export const isAuto = (p) => !(p.topic || '').trim() && !(p.data || '').trim();
 export function build(p) {
-  const u = USE[p.use], L = LOOK[p.look], topic = topicOf(p), items = itemsOf(p), [dn, ar] = DIRS[p.dir], data = (p.data || '').trim();
-  if (p.to === 'mj') return `Infographic about [${topic}], ${EN[u.lay]}, ${p.dens} items, ${L.en}${p.color ? `, main color ${p.color}` : ''}, clear reading order, wide margins, uncropped text --ar ${ar}`;
+  const u = USE[p.use], L = LOOK[p.look], X = DETAIL[p.look], [dn, ar] = DIRS[p.dir], data = (p.data || '').trim(), own = (p.topic || '').trim(), auto = isAuto(p), c = [p.color || L.c[0], L.c[1], L.c[2]];
+  const items = splitItems(p.items).length ? splitItems(p.items) : own || FIXED.has(u.id) ? itemsOf(p) : [];
+  // 미드저니는 스스로 주제를 정하지 못해 보기 주제를 넣는다
+  if (p.to === 'mj') return `Infographic about [${own || u.topic}], ${EN[u.lay]}, ${p.dens} items, ${L.en}, palette ${L.bg} background, ${c.join(', ')} accents, ${L.ink} text${p.color ? `, main color ${p.color}` : ''}, clear reading order, wide margins, uncropped text --ar ${ar}`;
   const first = { nlm: '올려 둔 자료만 바탕으로 한국어 인포그래픽 한 장을 만들어 주세요.', gpt: '아래 내용으로 한국어 인포그래픽 이미지 한 장을 만들어 주세요.', nano: '아래 내용을 한국어 인포그래픽 이미지 한 장으로 그려 주세요.' }[p.to];
-  const out = [first, `주제: ${topic}\n크기: ${dn} ${ar}`];
+  const kind = u.art ? '' : ` 「${u.name}: ${u.hint}」 용도에 맞는 주제여야 합니다.`;
+  const topic = own ? `주제: ${own}` : p.to === 'nlm' ? `주제: 올려 둔 자료에서 가장 중요하고 흥미로운 주제 하나를 스스로 고릅니다.${kind}` : data ? '주제: [담을 내용]을 가장 잘 나타내는 짧은 제목을 스스로 붙입니다.' : `주제: 스스로 하나를 정합니다. 되묻지 말고 바로 만들어 주세요.${kind}\n${u.art ? `삶의 지혜, 자연, 문화, 과학, 생활 요령처럼 많은 사람이 공감하는 주제 가운데 이 화풍이 가장 돋보이는 것을 고릅니다.` : '많은 사람이 공감하고 저장해 두고 싶을 주제로 고릅니다.'} 너무 흔한 제목은 피하고, 궁금해지는 한국어 제목을 붙입니다.`;
+  const out = [first, `${topic}\n크기: ${dn} ${ar}`];
   if (data) out.push(`[담을 내용]\n${data}`);
   out.push(`[배치]\n${u.ko}\n${items.length ? `칸 이름: ${items.join(', ')}` : '칸 이름은 주제에 맞게 짧은 낱말로 정합니다.'}\n정보량: 항목 ${DENS[p.dens][1]}.`);
-  out.push(`[화풍]\n${L.ko}${p.color ? `\n가장 많이 쓰는 색은 ${p.color}로 바꿉니다.` : ''}`);
-  const src = p.to === 'nlm' ? '자료에 없는 숫자와 사실은 만들지 않습니다.' : data ? '[담을 내용]에 없는 숫자와 사실은 만들지 않습니다.' : '확인되지 않은 숫자는 쓰지 않고, 필요한 자리는 비워 둡니다.';
-  out.push(`[꼭 지킬 것]\n${src}\n제목을 가장 크게 쓰고, 설명은 짧고 자연스러운 한국어로 씁니다.\n글자가 겹치거나 잘리지 않게 가장자리를 넉넉히 비웁니다.\n읽는 순서가 한눈에 보이게 합니다.`);
+  out.push(`[화풍]\n${L.ko}\n그림체와 질감: ${X.draw}.\n글꼴: ${X.type}.\n분위기: ${X.mood}.`);
+  out.push(`[색]\n바탕 ${L.bg}${L.bg2 ? `에서 ${L.bg2}로 자연스럽게 이어짐` : ''}, 글자 ${L.ink}\n중심 색 ${c[0]}, 둘째 색 ${c[1]}, 셋째 색 ${c[2]}\n중심 색은 가장 중요한 곳에만 씁니다.${p.color ? ' 위 화풍 설명에 나온 색과 다르면 이 색을 따릅니다.' : ''} 색상 코드는 그림에 글자로 쓰지 않습니다.`);
+  const src = p.to === 'nlm' ? '자료에 없는 숫자와 사실은 만들지 않습니다.' : data ? '[담을 내용]에 없는 숫자와 사실은 만들지 않습니다.' : auto ? '널리 알려진 내용만 쓰고, 확인되지 않은 숫자나 출처는 지어내지 않습니다.' : '확인되지 않은 숫자는 쓰지 않습니다.';
+  out.push(`[꼭 지킬 것]\n${src}\n제목, 소제목, 설명의 크기 차이를 뚜렷하게 두고 읽는 순서가 한눈에 보이게 합니다.\n설명은 짧고 자연스러운 한국어로 쓰고 맞춤법과 띄어쓰기를 확인합니다.\n글자는 배경과 뚜렷이 구별되게 하고, 겹치거나 잘리지 않게 가장자리를 넉넉히 비웁니다.\n그림마다 옆의 글을 설명하는 뜻이 있어야 합니다.\n피할 것: ${X.no}.`);
   return out.join('\n\n');
 }

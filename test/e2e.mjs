@@ -42,7 +42,7 @@ const ok = (t) => console.log('ok', t);
 
 const A = await device('A'), B = await device('B');
 await A.click('.item >> nth=2'); await A.click('.out [data-act=copy]');
-assert.ok((await A.evaluate(() => navigator.clipboard.readText())).includes('숲이 물을 돌보는 길')); ok('복사');
+assert.ok((await A.evaluate(() => navigator.clipboard.readText())).includes('스스로')); ok('복사');
 await add(A, 3, '에이 하나'); await add(B, 4, '비 하나'); await connect(A); await connect(B);
 assert.deepEqual(await names(B), ['비 하나', '에이 하나']); ok('처음 연결하면 두 기기 것이 합쳐짐');
 await go(A, '#/mine'); await A.waitForFunction(() => document.querySelectorAll('.saved').length === 2, null, { timeout: 20000 });
